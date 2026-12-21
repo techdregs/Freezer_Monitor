@@ -31,7 +31,7 @@ Etsy (purchase): https://www.etsy.com/listing/4555225886/freezer-monitor-for-hom
 
 ## Requirements
 
-- Home Assistant with the ESPHome integration. If you build or update firmware from the project YAML, use ESPHome **2026.11.0 or newer**. You do not need the ESPHome Device Builder to use a pre-flashed monitor.
+- Home Assistant with the ESPHome integration. If you build or update firmware from the project YAML, use ESPHome **2026.12.0 or newer**. You do not need the ESPHome Device Builder to use a pre-flashed monitor.
 - A 2.4 GHz Wi-Fi network.
 - The supplied pre-flashed Freezer Monitor, FPC probe, and battery.
 - Optional: Home Assistant Companion App for phone push notifications, or an existing Home Assistant email notification service for email alerts.
@@ -167,9 +167,11 @@ The pre-flashed firmware is intended to work without YAML edits. Advanced ESPHom
 3. Edit or update as needed, then compile and install firmware.
 4. Turn off **Keep On for Configuration** to resume low-power operation.
 
-Firmware v0.2.0 uses the built-in `tmp102` and `rx8111` components. Use ESPHome 2026.11.0 or newer to compile it. No `external_components` entries are needed for these chips. The build may still need Internet access to fetch toolchain dependencies.
+Firmware **v0.2.2** requires ESPHome **2026.12.0 or newer**. It uses the built-in `tmp102` and `rx8111` components. No `external_components` entries are needed for these chips. The build may still need Internet access to fetch toolchain dependencies.
 
-If you maintain a customized copy of older YAML, use the [v0.2.0 YAML](YAML/Freezer_Monitor.yaml) as the migration reference:
+On a heartbeat wake, the RX8111 alarm output (`/INT`) keeps the ESP32 powered. ESPHome now keeps that output active while `set_alarm()` programs the next heartbeat, replacing the direct register writes in v0.2.1. The monitor still checks that programming succeeded before it clears the RTC flags to cut power.
+
+If you maintain a customized copy of older YAML, use the [v0.2.2 YAML](YAML/Freezer_Monitor.yaml) as the migration reference:
 
 - **TMP102:** Use `platform: tmp102` for temperature readings, threshold controls, the alert binary sensor, and the threshold status text sensor. Set the default `temperature_high` and `temperature_low` on the freezer temperature sensor, not as `initial_value` on the numbers. Link the optional entities to it with `tmp102_id: freezer_temperature`.
 - **RX8111:** Use `platform: rx8111` under `time` and the `rx8111.*` action namespace. The project explicitly enables EVIN detection and reads the alarm and event flags through a separate `binary_sensor` block. The linked `text_sensor` enables timestamp capture in `overwrite` mode. Both entity blocks use `rx8111_id: freezer_rtc`.
@@ -183,7 +185,7 @@ Use manual flashing only to recover a device or install the supplied precompiled
 
 #### with ESPHome Web
 
-No local ESPHome or `esptool` installation is required. In Chrome, Edge, or another browser with Web Serial support, open [ESPHome Web](https://web.esphome.io/), connect the monitor's USB serial port, select **Install**, then select [the factory firmware](Firmware/freezer-monitor-firmware.factory.0.2.0.bin).
+No local ESPHome or `esptool` installation is required. Download the desired version from the [factory firmware folder](Firmware/). In Chrome, Edge, or another browser with Web Serial support, open [ESPHome Web](https://web.esphome.io/), connect the monitor's USB serial port, select **Install**, then select the downloaded factory image.
 
 #### with esptool via command line
 
@@ -193,11 +195,11 @@ Install `esptool` first. With Python installed, run:
 python3 -m pip install --user esptool
 ```
 
-Then erase and flash the device. Replace `/dev/ttyACM0` with its serial port, such as `COM3` on Windows:
+Then erase and flash the device. Replace `/dev/ttyACM0` with its serial port, such as `COM3` on Windows, and use the filename of the factory image you downloaded or built:
 
 ```bash
 esptool --chip esp32c3 --port /dev/ttyACM0 erase-flash
-esptool --chip esp32c3 --port /dev/ttyACM0 write-flash 0x0 Firmware/freezer-monitor-firmware.factory.0.2.0.bin
+esptool --chip esp32c3 --port /dev/ttyACM0 write-flash 0x0 Firmware/freezer-monitor-firmware.factory.0.2.2.bin
 ```
 
 ## Errata
@@ -209,7 +211,7 @@ There is a silkscreen error on the back of the PCB for the probe pins. This will
 ## Project files
 
 - [ESPHome YAML](YAML/Freezer_Monitor.yaml)
-- [Precompiled factory firmware 0.2.0](Firmware/freezer-monitor-firmware.factory.0.2.0.bin)
+- [Precompiled factory firmware](Firmware/)
 - Schematics: [main PCB](Schematics/Freezer%20Monitor%200.5.pdf), [flat probe cable](Schematics/Flat_NTC.pdf), and [KiCad FPC footprint](Schematics/FPC_Footprint/FPC8_1.0mm.kicad_mod)
 - Datasheets: [ESP32-C3-MINI-1](Datasheets/esp32-c3-mini-1_datasheet_en.pdf), [RX8111CE RTC](Datasheets/RX8111CE_en.pdf), and [TMP102](Datasheets/TMP102_UMW.pdf)
 - Enclosure models: [housing](Enclosure/Freezer%20Monitor%20v0.5%20Enclosure-Housing.3mf), [lid](Enclosure/Freezer%20Monitor%20v0.5%20Enclosure-Lid.3mf), and [complete enclosure STEP](Enclosure/Freezer%20Monitor%20v0.5%20Enclosure.step)

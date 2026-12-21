@@ -3,12 +3,13 @@ substitutions:
   friendly_name: "Freezer Monitor"
   
 esphome:
+  min_version: "2026.12.0"
   name: "${name}"
   friendly_name: "${friendly_name}"
   name_add_mac_suffix: true
   project:
     name: "techdregs.freezer-monitor"
-    version: "0.2.0"
+    version: "0.2.2"
   on_boot:
     - priority: 500
       then:
@@ -242,10 +243,8 @@ time:
         - delay: 100ms
         - script.execute: publish_wake_status
         - logger.log: "Woke from EVENT — Temp Exceeded"
+    # No boot match fields: preserve the retained alarm and its /INT power hold.
     alarm_enabled: true
-    alarm_hour: 0
-    alarm_minute: 0
-    alarm_second: 0
     on_alarm:
       then:
         - lambda: |-
@@ -566,6 +565,7 @@ script:
           target_minute_of_day %= 1440UL;
           id(next_alarm_hour) = target_minute_of_day / 60UL;
           id(next_alarm_minute) = target_minute_of_day % 60UL;
+          // ESPHome 2026.12+ keeps an asserted alarm /INT low until shutdown clears AF.
           id(next_alarm_valid) = id(freezer_rtc).set_alarm(
               0, id(next_alarm_minute), id(next_alarm_hour), 0xFF, 0xFF);
           if (!id(next_alarm_valid)) {
@@ -607,6 +607,25 @@ script:
             - delay: 5s
             - lambda: 'id(cycle_fired) = false;'
             - script.stop: pmos_cycle
+
+      # Report the request, not the outcome: the actual cut happens after API teardown.
+      - if:
+          condition:
+            lambda: 'return id(api_server).is_connected_with_state_subscription();'
+          then:
+            - homeassistant.action:
+                action: logbook.log
+                data:
+                  name: "${friendly_name}"
+                  message: !lambda |-
+                    char message[64];
+                    snprintf(message, sizeof(message),
+                             "Power cut requested — next heartbeat at %02u:%02u UTC",
+                             static_cast<unsigned>(id(next_alarm_hour)),
+                             static_cast<unsigned>(id(next_alarm_minute)));
+                    return std::string(message);
+            # Give the API time to send the request without waiting for Home Assistant.
+            - delay: 250ms
 
       # Keep the API available on the recovery boot, so a second failure can be reported.
       - if:

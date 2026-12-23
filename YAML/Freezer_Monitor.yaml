@@ -319,10 +319,11 @@ sensor:
           method: exact
           datapoints:
           # voltage : percent
-          - 3.50 -> 0
-          - 4.08 -> 75
-          - 4.13 -> 90
-          - 4.20 -> 100
+          - 3.400 -> 0
+          - 3.674 -> 8
+          - 3.785 -> 20
+          - 4.096 -> 95
+          - 4.150 -> 100
       - clamp:
           min_value: 0
           max_value: 100

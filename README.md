@@ -167,11 +167,11 @@ The pre-flashed firmware is intended to work without YAML edits. Advanced ESPHom
 3. Edit or update as needed, then compile and install firmware.
 4. Turn off **Keep On for Configuration** to resume low-power operation.
 
-Firmware **v0.2.2** requires ESPHome **2026.12.0 or newer**. It uses the built-in `tmp102` and `rx8111` components. No `external_components` entries are needed for these chips. The build may still need Internet access to fetch toolchain dependencies.
+Firmware **v0.2.3** requires ESPHome **2026.12.0 or newer**. It uses the built-in `tmp102` and `rx8111` components. No `external_components` entries are needed for these chips. The build may still need Internet access to fetch toolchain dependencies.
 
 On a heartbeat wake, the RX8111 alarm output (`/INT`) keeps the ESP32 powered. ESPHome now keeps that output active while `set_alarm()` programs the next heartbeat, replacing the direct register writes in v0.2.1. The monitor still checks that programming succeeded before it clears the RTC flags to cut power.
 
-If you maintain a customized copy of older YAML, use the [v0.2.2 YAML](YAML/Freezer_Monitor.yaml) as the migration reference:
+If you maintain a customized copy of older YAML, use the [v0.2.3 YAML](YAML/Freezer_Monitor.yaml) as the migration reference:
 
 - **TMP102:** Use `platform: tmp102` for temperature readings, threshold controls, the alert binary sensor, and the threshold status text sensor. Set the default `temperature_high` and `temperature_low` on the freezer temperature sensor, not as `initial_value` on the numbers. Link the optional entities to it with `tmp102_id: freezer_temperature`.
 - **RX8111:** Use `platform: rx8111` under `time` and the `rx8111.*` action namespace. The project explicitly enables EVIN detection and reads the alarm and event flags through a separate `binary_sensor` block. The linked `text_sensor` enables timestamp capture in `overwrite` mode. Both entity blocks use `rx8111_id: freezer_rtc`.
@@ -199,7 +199,7 @@ Then erase and flash the device. Replace `/dev/ttyACM0` with its serial port, su
 
 ```bash
 esptool --chip esp32c3 --port /dev/ttyACM0 erase-flash
-esptool --chip esp32c3 --port /dev/ttyACM0 write-flash 0x0 Firmware/freezer-monitor-firmware.factory.0.2.2.bin
+esptool --chip esp32c3 --port /dev/ttyACM0 write-flash 0x0 Firmware/freezer-monitor-firmware.factory.0.2.3.bin
 ```
 
 ## Errata

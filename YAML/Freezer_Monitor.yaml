@@ -9,7 +9,7 @@ esphome:
   name_add_mac_suffix: true
   project:
     name: "techdregs.freezer-monitor"
-    version: "0.2.2"
+    version: "0.2.3"
   on_boot:
     - priority: 500
       then:
